@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Insole - Mobile BLE</title>
+<style>
+:root{font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;color:#192d42;background:#eef3f8}*{box-sizing:border-box}body{margin:0}.wrap{max-width:720px;margin:auto;padding:18px 14px 44px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font-size:23px;margin:0}p{margin:6px 0;color:#657589;font-size:13px}.pill{font-size:12px;border-radius:99px;background:#e1e6ee;padding:7px 10px;white-space:nowrap}.pill.on{background:#daf3e4;color:#126c43}.panel{background:#fff;border-radius:17px;padding:16px;margin-top:13px;box-shadow:0 2px 13px #19344c0b}h2{font-size:15px;margin:0 0 12px}button{border:0;border-radius:11px;padding:11px 13px;font-size:14px;font-weight:700;color:#fff;background:#237cbb;cursor:pointer}button.secondary{background:#e9eff6;color:#244a66}button.danger{background:#b7584a}button:disabled{opacity:.45;cursor:default}.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1}.sensors{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.sensor{border:1px solid #e3e9f0;border-radius:12px;padding:11px}.sensor .name{font-size:12px;color:#6c7b8a}.sensor .val{font-size:24px;font-variant-numeric:tabular-nums;font-weight:800;margin:5px 0}.meter{height:7px;border-radius:6px;background:#edf1f6;overflow:hidden}.fill{height:100%;width:0%;background:#4098c8;transition:width .12s}.sensor.fore .fill{background:#df9a45}.sensor.heel .fill{background:#367cbb}.small{font-size:12px;color:#697b8d}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}.status{font-size:18px;font-weight:800}.status small{font-size:11px;font-weight:400;color:#667789;display:block;margin-top:4px}canvas{width:100%;height:200px;background:#fbfcfe;border:1px solid #edf0f5;border-radius:8px}.legend{display:flex;gap:16px;font-size:12px;margin-top:7px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.control{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.control input{width:108px;padding:10px;border:1px solid #bac7d5;border-radius:8px;font-size:15px}.logs{font-size:12px;color:#627487;white-space:pre-wrap;word-break:break-word;min-height:22px}.warn{padding:12px;border-radius:12px;background:#fff5e8;font-size:12px;color:#75572d;margin-top:14px}input[type=checkbox]{width:20px;height:20px}a{color:#267aaf}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><div><h1>SMART INSOLE</h1><p>FSR 6채널 · BLE 모바일 모니터링</p></div><span id="badge" class="pill">연결 안 됨</span></div>
+<section class="panel"><div class="btns"><button id="connect">BLE 연결</button><button id="disconnect" class="secondary" disabled>연결 해제</button></div><p id="help">Android Chrome에서 HTTPS 주소로 열고 BLE 연결을 누르세요.</p></section>
+<section class="panel"><h2>현재 측정값 <span class="small">(상대 ADC 값, 0~4095)</span></h2><div id="sensors" class="sensors"></div><p>FSR1·2: 뒤꿈치 / FSR3: 중족부 / FSR4·5: 전족부 / FSR6: 엄지발가락 (예정 배치 기준)</p></section>
+<section class="panel"><div class="row"><h2 style="margin:0">실시간 파형</h2><span class="small" id="rate">수신: 0 Hz</span></div><canvas id="chart"></canvas><div class="legend"><span><i class="dot" style="background:#357cbb"></i>뒤꿈치 최대값</span><span><i class="dot" style="background:#df9a45"></i>전족부 최대값</span></div><p>뒤꿈치·전족부의 상대 ADC 변화 그래프. 보행 패턴 판정은 아직 포함되지 않았습니다.</p></section>
+<section class="panel"><h2>진동 피드백 제어</h2><div class="row"><span>모터 현재 상태</span><strong id="motor">OFF</strong></div><div class="row"><span>자동 진동 모드</span><span id="auto">OFF</span></div><div class="row"><label for="threshold">압력 임계값 (ADC)</label><input id="threshold" type="number" min="0" max="4095" value="3500"></div><div class="btns"><button id="pulse" disabled>수동 진동</button><button id="autoOn" class="secondary" disabled>자동 ON</button><button id="autoOff" class="secondary" disabled>자동 OFF</button><button id="setThreshold" class="secondary" disabled>임계값 적용</button></div><p>현재 펌웨어의 자동 모드는 '6개 센서 중 최대 ADC ≥ 임계값' 조건입니다. 보행 접촉 순서 판정은 추후 펌웨어 수정이 필요합니다.</p></section>
+<section class="panel"><h2>측정 기록 (CSV)</h2><div class="row"><span id="recordStat" class="small">기록 전</span><span id="samples" class="small">0 samples</span></div><div class="btns"><button id="recordStart" disabled>기록 시작</button><button id="recordStop" class="secondary" disabled>기록 종료</button><button id="save" class="secondary" disabled>CSV 저장</button></div><p>Android에서는 저장된 파일을 다운로드 또는 파일 앱에서 확인하세요. 기록 중 화면 잠금·앱 전환은 피하세요.</p></section>
+<section class="panel"><h2>상태 로그</h2><div id="log" class="logs">준비됨</div></section>
+<div class="warn">안전: USB 선을 노트북에 연결한 상태에서 실제 걷지 마세요. 제자리 발 접촉 테스트를 먼저 진행하세요. 배터리/보조배터리 전원은 전압과 배선을 확인한 뒤 사용하세요.</div>
+</main><script>
+'use strict';
+const SERVICE='12345678-1234-1234-1234-1234567890ab';
+const DATA='12345678-1234-1234-1234-1234567890ac';
+const COMMAND='12345678-1234-1234-1234-1234567890ad';
+const $=(id)=>document.getElementById(id);
+let device=null, dataChar=null, commandChar=null;
+let recording=false, records=[], hist=[], packetTimes=[], lastDraw=0, packets=0;
+const labels=['FSR1 · 뒤꿈치 안쪽','FSR2 · 뒤꿈치 바깥쪽','FSR3 · 중족부','FSR4 · 전족부 안쪽','FSR5 · 전족부 바깥쪽','FSR6 · 엄지발가락'];
+$('sensors').innerHTML=labels.map((t,i)=>`<div class="sensor ${i<2?'heel':i===3||i===4?'fore':''}"><div class="name">${t}</div><div id="v${i}" class="val">--</div><div class="meter"><div id="f${i}" class="fill"></div></div></div>`).join('');
+function log(msg){$('log').textContent=new Date().toLocaleTimeString()+' · '+msg+'\n'+$('log').textContent.slice(0,1000)}
+function setConnected(v){$('badge').textContent=v?'BLE 연결됨':'연결 안 됨';$('badge').className='pill'+(v?' on':'');$('connect').disabled=v;$('disconnect').disabled=!v;['pulse','autoOn','autoOff','setThreshold','recordStart'].forEach(k=>$(k).disabled=!v);$('recordStop').disabled=!v||!recording;}
+function disconnected(){dataChar=null;commandChar=null;setConnected(false);if(recording){recording=false;$('recordStop').disabled=true;$('recordStat').textContent='연결 끊김 · 기록 종료';$('save').disabled=records.length===0;}log('BLE 연결이 해제되었습니다.');}
+async function connect(){
+ if(!('bluetooth' in navigator)){log('Web Bluetooth를 사용할 수 없습니다. Android Chrome + HTTPS인지 확인하세요.');return;}
+ try{
+  log('BLE 기기 검색 시작');
+  device=await navigator.bluetooth.requestDevice({filters:[{name:'SMART_INSOLE_ESP32'}],optionalServices:[SERVICE]});
+  device.addEventListener('gattserverdisconnected',disconnected);
+  const server=await device.gatt.connect();
+  const service=await server.getPrimaryService(SERVICE);
+  dataChar=await service.getCharacteristic(DATA);
+  commandChar=await service.getCharacteristic(COMMAND);
+  dataChar.addEventListener('characteristicvaluechanged',onData);
+  await dataChar.startNotifications();
+  setConnected(true);log(device.name+' 연결 성공');
+ }catch(e){log('연결 실패: '+e.message);if(device?.gatt?.connected)device.gatt.disconnect();setConnected(false)}
+}
+$('connect').onclick=connect;
+$('disconnect').onclick=()=>{if(device?.gatt?.connected)device.gatt.disconnect()};
+function onData(event){
+ const raw=new TextDecoder().decode(event.target.value);
+ const d=raw.trim().split(',');
+ if(d.length!==10){log('패킷 형식 오류 ('+d.length+'개): '+raw.slice(0,90));return;}
+ const nums=d.map(Number);if(nums.some(n=>!Number.isFinite(n)))return;
+ packets++;const t=performance.now();packetTimes.push(t);while(packetTimes.length&&t-packetTimes[0]>1000)packetTimes.shift();$('rate').textContent='수신: '+packetTimes.length+' Hz';
+ for(let i=0;i<6;i++){$('v'+i).textContent=nums[i+1];$('f'+i).style.width=(Math.max(0,Math.min(4095,nums[i+1]))/4095*100)+'%';}
+ $('motor').textContent=nums[7]?'ON':'OFF';$('auto').textContent=nums[8]?'ON':'OFF';
+ if(document.activeElement!==$('threshold'))$('threshold').value=nums[9];
+ const heel=Math.max(nums[1],nums[2]);const fore=Math.max(nums[4],nums[5]);hist.push({heel,fore});if(hist.length>150)hist.shift();
+ if(recording){records.push(nums);$('samples').textContent=records.length+' samples';}
+ if(t-lastDraw>80){draw();lastDraw=t;}
+}
+const chart=$('chart');
+function draw(){const dpr=Math.min(window.devicePixelRatio||1,2),r=chart.getBoundingClientRect();const w=Math.max(100,r.width),h=200;chart.width=Math.round(w*dpr);chart.height=Math.round(h*dpr);const c=chart.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,w,h);c.strokeStyle='#e1e9f1';c.lineWidth=1;for(let k=0;k<=4;k++){let y=8+(h-18)*k/4;c.beginPath();c.moveTo(8,y);c.lineTo(w-8,y);c.stroke();}if(hist.length<2)return;const plot=(key,color)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=2;hist.forEach((p,i)=>{const x=8+(w-16)*i/Math.max(149,hist.length-1);const y=h-10-(Math.max(0,Math.min(4095,p[key]))/4095)*(h-18);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});c.stroke()};plot('heel','#357cbb');plot('fore','#df9a45');}
+window.addEventListener('resize',draw);
+async function send(cmd){if(!commandChar){log('BLE 연결 필요');return;}try{await commandChar.writeValueWithResponse(new TextEncoder().encode(cmd));log('명령 전송: '+cmd);}catch(e){log('명령 실패: '+e.message)}}
+$('pulse').onclick=()=>send('PULSE');$('autoOn').onclick=()=>send('AUTO:1');$('autoOff').onclick=()=>send('AUTO:0');$('setThreshold').onclick=()=>{const v=Number($('threshold').value);if(!Number.isInteger(v)||v<0||v>4095){log('임계값은 0~4095 정수여야 합니다.');return;}send('THRESH:'+v)};
+$('recordStart').onclick=()=>{records=[];recording=true;$('samples').textContent='0 samples';$('recordStat').textContent='기록 중';$('recordStart').disabled=true;$('recordStop').disabled=false;$('save').disabled=true;log('CSV 기록 시작')};
+$('recordStop').onclick=()=>{recording=false;$('recordStat').textContent='기록 종료 · 저장 가능';$('recordStart').disabled=!commandChar;$('recordStop').disabled=true;$('save').disabled=!records.length;log('CSV 기록 종료 · '+records.length+'개')};
+$('save').onclick=()=>{if(recording||!records.length){log('기록을 종료한 뒤 저장하세요.');return;}const header='millis,FSR1,FSR2,FSR3,FSR4,FSR5,FSR6,motorOn,autoMode,thresholdADC';const blob=new Blob([header+'\n'+records.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smart_insole_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);log('CSV 저장 요청')};
+setConnected(false);draw();if(!window.isSecureContext)log('HTTPS가 아닙니다. 스마트폰에서 BLE가 차단될 수 있습니다.');
+</script></body></html>
