@@ -8,16 +8,16 @@
 </style>
 </head>
 <body><main class="wrap">
-<div class="top"><div><h1>SMART INSOLE</h1><p>FSR 6채널 · BLE 모바일 모니터링</p></div><span id="badge" class="pill">연결 안 됨</span></div>
+<div class="top"><div><h1>SMART INSOLE</h1><p>FSR 4채널 · BLE 모바일 모니터링</p></div><span id="badge" class="pill">연결 안 됨</span></div>
 <section class="panel"><div class="btns"><button id="connect">BLE 연결</button><button id="disconnect" class="secondary" disabled>연결 해제</button></div><p id="help">Android Chrome에서 HTTPS 주소로 열고 BLE 연결을 누르세요.</p></section>
-<section class="panel"><h2>현재 측정값 <span class="small">(상대 ADC 값, 0~4095)</span></h2><div id="sensors" class="sensors"></div><p>FSR1·2: 뒤꿈치 / FSR3: 중족부 / FSR4·5: 전족부 / FSR6: 엄지발가락 (예정 배치 기준)</p></section>
+<section class="panel"><h2>현재 측정값 <span class="small">(상대 ADC 값, 0~4095)</span></h2><div id="sensors" class="sensors"></div><p>4센서 기준: FSR1·2 뒤꿈치 / FSR3·4 전족부. 기존 6센서 펌웨어도 자동 인식하여 FSR1·2·4·5를 표시합니다.</p></section>
 <section class="panel"><div class="row"><h2 style="margin:0">실시간 파형</h2><span class="small" id="rate">수신: 0 Hz</span></div><canvas id="chart"></canvas><div class="legend"><span><i class="dot" style="background:#357cbb"></i>뒤꿈치 최대값</span><span><i class="dot" style="background:#df9a45"></i>전족부 최대값</span></div><p>뒤꿈치·전족부의 상대 ADC 변화 그래프. 보행 패턴 판정은 아직 포함되지 않았습니다.</p></section>
-<section class="panel"><h2>진동 피드백 제어</h2><div class="row"><span>모터 현재 상태</span><strong id="motor">OFF</strong></div><div class="row"><span>자동 진동 모드</span><span id="auto">OFF</span></div><div class="row"><label for="threshold">압력 임계값 (ADC)</label><input id="threshold" type="number" min="0" max="4095" value="3500"></div><div class="btns"><button id="pulse" disabled>수동 진동</button><button id="autoOn" class="secondary" disabled>자동 ON</button><button id="autoOff" class="secondary" disabled>자동 OFF</button><button id="setThreshold" class="secondary" disabled>임계값 적용</button></div><p>현재 펌웨어의 자동 모드는 '6개 센서 중 최대 ADC ≥ 임계값' 조건입니다. 보행 접촉 순서 판정은 추후 펌웨어 수정이 필요합니다.</p></section>
+<section class="panel"><h2>진동 피드백 제어</h2><div class="row"><span>모터 현재 상태</span><strong id="motor">OFF</strong></div><div class="row"><span>자동 진동 모드</span><span id="auto">OFF</span></div><div class="row"><label for="threshold">압력 임계값 (ADC)</label><input id="threshold" type="number" min="0" max="4095" value="3500"></div><div class="btns"><button id="pulse" disabled>수동 진동</button><button id="autoOn" class="secondary" disabled>자동 ON</button><button id="autoOff" class="secondary" disabled>자동 OFF</button><button id="setThreshold" class="secondary" disabled>임계값 적용</button></div><p>자동 모드는 ESP32 펌웨어의 임계값 판단을 따릅니다. 기존 6채널 펌웨어에서는 연결되지 않은 핀의 잡음까지 반영될 수 있으므로 자동 모드를 사용할 때 주의하세요. 접촉 순서 판정은 펌웨어 수정이 필요합니다.</p></section>
 <section class="panel"><h2>측정 기록 (CSV)</h2>
 <div class="time-settings"><label for="duration">측정 시간</label><select id="duration"><option value="10">10초</option><option value="20">20초</option><option value="30" selected>30초</option><option value="60">60초</option><option value="custom">직접 입력</option><option value="manual">수동 종료 (시간 제한 없음)</option></select><input id="customSeconds" type="number" min="1" max="3600" value="45" aria-label="직접 입력 시간(초)" hidden><span id="durationUnit" class="small" hidden>초</span></div>
 <div class="row"><span id="recordStat" class="small">기록 전</span><span id="samples" class="small">0 samples</span></div>
 <div class="progress"><div id="recordProgress"></div></div><div class="record-detail" id="recordTimer">기록 대기</div>
-<div class="btns"><button id="recordStart" disabled>기록 시작</button><button id="recordStop" class="secondary" disabled>기록 종료</button><button id="save" class="secondary" disabled>CSV 저장</button></div><p>시작한 뒤 수신되는 첫 패킷 시각을 기준으로 측정 시간을 계산합니다. BLE 수신이 끊기면 기록을 종료하며, CSV는 기존 10개 열로 저장합니다.</p></section>
+<div class="btns"><button id="recordStart" disabled>기록 시작</button><button id="recordStop" class="secondary" disabled>기록 종료</button><button id="save" class="secondary" disabled>CSV 저장</button></div><p>시작한 뒤 수신되는 첫 패킷 시각을 기준으로 측정 시간을 계산합니다. BLE 수신이 끊기면 기록을 종료하며, CSV는 4개 센서 기준 8개 열로 저장합니다. 기존 10열 BLE 패킷도 자동 변환합니다.</p></section>
 <section class="panel"><h2>상태 로그</h2><div id="log" class="logs">준비됨</div></section>
 <div class="warn">안전: USB 선을 노트북에 연결한 상태에서 실제 걷지 마세요. 제자리 발 접촉 테스트를 먼저 진행하세요. 배터리/보조배터리 전원은 전압과 배선을 확인한 뒤 사용하세요.</div>
 </main><script>
@@ -29,8 +29,8 @@ const $=(id)=>document.getElementById(id);
 let device=null, dataChar=null, commandChar=null;
 let recording=false, records=[], hist=[], packetTimes=[], lastDraw=0, packets=0;
 let durationMs=30000, startedMillis=null, lastElapsed=0;
-const labels=['FSR1 · 뒤꿈치 안쪽','FSR2 · 뒤꿈치 바깥쪽','FSR3 · 중족부','FSR4 · 전족부 안쪽','FSR5 · 전족부 바깥쪽','FSR6 · 엄지발가락'];
-$('sensors').innerHTML=labels.map((t,i)=>`<div class="sensor ${i<2?'heel':i===3||i===4?'fore':''}"><div class="name">${t}</div><div id="v${i}" class="val">--</div><div class="meter"><div id="f${i}" class="fill"></div></div></div>`).join('');
+const labels=['FSR1 · 뒤꿈치 안쪽','FSR2 · 뒤꿈치 바깥쪽','FSR3 · 전족부 안쪽','FSR4 · 전족부 바깥쪽'];
+$('sensors').innerHTML=labels.map((t,i)=>`<div class="sensor ${i<2?'heel':'fore'}"><div class="name">${t}</div><div id="v${i}" class="val">--</div><div class="meter"><div id="f${i}" class="fill"></div></div></div>`).join('');
 function log(msg){$('log').textContent=new Date().toLocaleTimeString()+' · '+msg+'\n'+$('log').textContent.slice(0,1000)}
 function setConnected(v){$('badge').textContent=v?'BLE 연결됨':'연결 안 됨';$('badge').className='pill'+(v?' on':'');$('connect').disabled=v;$('disconnect').disabled=!v;['pulse','autoOn','autoOff','setThreshold','recordStart'].forEach(k=>$(k).disabled=!v);$('recordStop').disabled=!v||!recording;}
 function disconnected(){dataChar=null;commandChar=null;if(recording)finishRecording('연결 끊김 · 기록 종료');setConnected(false);log('BLE 연결이 해제되었습니다.');}
@@ -54,13 +54,19 @@ $('disconnect').onclick=()=>{if(device?.gatt?.connected)device.gatt.disconnect()
 function onData(event){
  const raw=new TextDecoder().decode(event.target.value);
  const d=raw.trim().split(',');
- if(d.length!==10){log('패킷 형식 오류 ('+d.length+'개): '+raw.slice(0,90));return;}
- const nums=d.map(Number);if(nums.some(n=>!Number.isFinite(n)))return;
+ if(d.length!==8 && d.length!==10){log('패킷 형식 오류 ('+d.length+'개): '+raw.slice(0,90));return;}
+ const input=d.map(Number);if(input.some(n=>!Number.isFinite(n)))return;
+ // 새 펌웨어(8열): millis,FSR1,FSR2,FSR3,FSR4,motorOn,autoMode,thresholdADC
+ // 기존 펌웨어(10열): millis,FSR1..FSR6,motorOn,autoMode,thresholdADC
+ // 기존 펌웨어에서는 뒤꿈치 FSR1,2 / 전족부 FSR4,5를 선택
+ const nums=d.length===10
+   ? [input[0],input[1],input[2],input[4],input[5],input[7],input[8],input[9]]
+   : input;
  packets++;const t=performance.now();packetTimes.push(t);while(packetTimes.length&&t-packetTimes[0]>1000)packetTimes.shift();$('rate').textContent='수신: '+packetTimes.length+' Hz';
- for(let i=0;i<6;i++){$('v'+i).textContent=nums[i+1];$('f'+i).style.width=(Math.max(0,Math.min(4095,nums[i+1]))/4095*100)+'%';}
- $('motor').textContent=nums[7]?'ON':'OFF';$('auto').textContent=nums[8]?'ON':'OFF';
- if(document.activeElement!==$('threshold'))$('threshold').value=nums[9];
- const heel=Math.max(nums[1],nums[2]);const fore=Math.max(nums[4],nums[5]);hist.push({heel,fore});if(hist.length>150)hist.shift();
+ for(let i=0;i<4;i++){$('v'+i).textContent=nums[i+1];$('f'+i).style.width=(Math.max(0,Math.min(4095,nums[i+1]))/4095*100)+'%';}
+ $('motor').textContent=nums[5]?'ON':'OFF';$('auto').textContent=nums[6]?'ON':'OFF';
+ if(document.activeElement!==$('threshold'))$('threshold').value=nums[7];
+ const heel=Math.max(nums[1],nums[2]);const fore=Math.max(nums[3],nums[4]);hist.push({heel,fore});if(hist.length>150)hist.shift();
  if(recording){
   if(startedMillis===null)startedMillis=nums[0];
   const elapsed=Math.max(0,nums[0]-startedMillis);
@@ -81,8 +87,6 @@ function updateRecordingProgress(elapsed){const sec=(elapsed/1000).toFixed(1);if
 function finishRecording(message){if(!recording)return;recording=false;$('recordStat').textContent=message;$('recordStart').disabled=!commandChar;$('recordStop').disabled=true;$('save').disabled=records.length===0;$('duration').disabled=false;$('customSeconds').disabled=false;log(message+' · '+records.length+'개');}
 $('recordStart').onclick=()=>{try{durationMs=selectedDurationMs();}catch(e){log(e.message);return;}records=[];startedMillis=null;lastElapsed=0;recording=true;$('samples').textContent='0 samples';$('recordStat').textContent='기록 중 · 첫 패킷 대기';$('recordTimer').textContent=durationMs===null?'수동 종료':'예정 시간: '+(durationMs/1000)+'초';$('recordProgress').style.width='0%';$('recordStart').disabled=true;$('recordStop').disabled=false;$('save').disabled=true;$('duration').disabled=true;$('customSeconds').disabled=true;log('CSV 기록 시작')};
 $('recordStop').onclick=()=>finishRecording('수동 기록 종료 · 저장 가능');
-$('save').onclick=()=>{if(recording||!records.length){log('기록을 종료한 뒤 저장하세요.');return;}const header='millis,FSR1,FSR2,FSR3,FSR4,FSR5,FSR6,motorOn,autoMode,thresholdADC';const blob=new Blob([header+'\n'+records.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smart_insole_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);log('CSV 저장 요청')};
+$('save').onclick=()=>{if(recording||!records.length){log('기록을 종료한 뒤 저장하세요.');return;}const header='millis,FSR1_heel_inner,FSR2_heel_outer,FSR3_forefoot_inner,FSR4_forefoot_outer,motorOn,autoMode,thresholdADC';const blob=new Blob([header+'\n'+records.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smart_insole_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);log('CSV 저장 요청')};
 setConnected(false);draw();if(!window.isSecureContext)log('HTTPS가 아닙니다. 스마트폰에서 BLE가 차단될 수 있습니다.');
 </script></body></html>
-
-<!-- Redeploy smart insole mobile -->
