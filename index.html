@@ -84,3 +84,5 @@ $('recordStop').onclick=()=>finishRecording('수동 기록 종료 · 저장 가�
 $('save').onclick=()=>{if(recording||!records.length){log('기록을 종료한 뒤 저장하세요.');return;}const header='millis,FSR1,FSR2,FSR3,FSR4,FSR5,FSR6,motorOn,autoMode,thresholdADC';const blob=new Blob([header+'\n'+records.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smart_insole_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);log('CSV 저장 요청')};
 setConnected(false);draw();if(!window.isSecureContext)log('HTTPS가 아닙니다. 스마트폰에서 BLE가 차단될 수 있습니다.');
 </script></body></html>
+
+<!-- Redeploy smart insole mobile -->
